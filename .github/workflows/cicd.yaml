@@ -55,7 +55,7 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v5
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
@@ -104,7 +104,7 @@ jobs:
       # ----------------------------------------
 
       - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v5
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
@@ -161,8 +161,6 @@ jobs:
 
           PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
 
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-
           BEDROCK_EMBED_MODEL: amazon.titan-embed-text-v2:0
           BEDROCK_CHAT_MODEL: amazon.nova-lite-v1:0
           EMBED_DIM: "1024"
@@ -180,7 +178,6 @@ jobs:
             AWS_REGION
             S3_BUCKET
             PINECONE_API_KEY
-            DATABASE_URL
           )
 
           MISSING=()
@@ -195,7 +192,18 @@ jobs:
             exit 1
           fi
 
-          echo "All required application secrets are available"
+          RUNTIME_ENV_FILE=/opt/atlas/.env
+          if [ ! -r "$RUNTIME_ENV_FILE" ]; then
+            echo "::error::Missing readable EC2 runtime environment file: $RUNTIME_ENV_FILE"
+            exit 1
+          fi
+
+          if ! grep -Eq '^[[:space:]]*DATABASE_URL=[^[:space:]#]+' "$RUNTIME_ENV_FILE"; then
+            echo "::error::DATABASE_URL must be set as DATABASE_URL=value in $RUNTIME_ENV_FILE"
+            exit 1
+          fi
+
+          echo "Required production secrets and EC2 runtime configuration are available"
 
       # ----------------------------------------
       # STOP EXISTING CONTAINER
@@ -232,9 +240,6 @@ jobs:
           PINECONE_REGION: us-east-1
           PINECONE_READY_TIMEOUT: "180"
 
-          # PostgreSQL
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-
           # RIUS Observability
           RIUS_API_KEY: ${{ secrets.RIUS_API_KEY }}
           RIUS_SERVICE_NAME: atlas-enterprise-ai
@@ -251,6 +256,7 @@ jobs:
           docker run -d \
             --name atlas-enterprise-ai \
             --restart unless-stopped \
+            --env-file /opt/atlas/.env \
             -e AWS_ACCESS_KEY_ID \
             -e AWS_SECRET_ACCESS_KEY \
             -e AWS_REGION \
@@ -264,7 +270,6 @@ jobs:
             -e PINECONE_CLOUD \
             -e PINECONE_REGION \
             -e PINECONE_READY_TIMEOUT \
-            -e DATABASE_URL \
             -e RIUS_API_KEY \
             -e RIUS_SERVICE_NAME \
             -e RIUS_DISABLED \

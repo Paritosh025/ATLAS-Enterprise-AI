@@ -272,7 +272,7 @@ This repository's intended deployment pattern uses **GitHub Actions + Amazon ECR
 2. **EC2:** Launch a Linux instance with Docker, AWS CLI, and a GitHub Actions self-hosted runner. Restrict network access and protect the runner.
 3. **EC2 IAM role:** Grant the permissions required to pull ECR images and invoke the application services (Bedrock and the specific S3 bucket). Avoid permanent access keys on the instance.
 4. **GitHub Actions credentials:** Configure the AWS credentials and application secrets used by `.github/workflows/cicd.yaml` in the repository's `production` environment. Prefer migrating AWS authentication to OIDC rather than storing long-lived access keys.
-5. **Runtime configuration:** The current workflow passes runtime settings to the Docker container. Required credentials and connection strings must be configured as GitHub environment secrets; non-secret model and service defaults are defined in the workflow.
+5. **Runtime configuration:** Create `/opt/atlas/.env` on the EC2 runner with the production `DATABASE_URL` in Docker env-file format (`DATABASE_URL=value`, with no spaces around `=`). Make sure the self-hosted runner user can read this file. The deployment validates it before stopping the current container and passes it into Docker; other runtime settings are supplied by the workflow.
 
 ### GitHub Actions configuration
 
@@ -286,11 +286,10 @@ The workflow uses the GitHub Actions environment named `production`. Add these *
 | `ECR_REPOSITORY_NAME` | `atlas-enterprise-ai` (repository name only) |
 | `S3_BUCKET` | Private document bucket name |
 | `PINECONE_API_KEY` | Pinecone API key |
-| `DATABASE_URL` | PostgreSQL connection URL |
 
 `RIUS_API_KEY` is optional; without it, observability is disabled. Bedrock model IDs, embedding dimension, Pinecone index settings, and other non-secret application defaults are configured in the workflow and do not need to be GitHub Secrets.
 
-**Important:** these values must be set in the `production` environment because the build and deployment jobs target that environment. The workflow currently uses AWS access-key secrets; use short-lived credentials or migrate to OIDC for production.
+**Important:** the listed values must be set in the `production` environment because the build and deployment jobs target that environment. `DATABASE_URL` is intentionally not a GitHub secret; store it in `/opt/atlas/.env` on the EC2 runner as described above. The workflow currently uses AWS access-key secrets; use short-lived credentials or migrate to OIDC for production.
 
 The deployment workflow should:
 
