@@ -1,0 +1,16 @@
+fastapi==0.115.12 # needed to run fastapi server
+uvicorn[standard]==0.34.2 # needed to run fastapi server
+jinja2==3.1.6 # needed for fastapi templates to connect frontend and backend
+pydantic-settings==2.8.1 # needed to run fastapi server
+boto3==1.37.38 # access aws services like s3.
+psycopg[binary,pool]==3.2.6 # access postgres database
+pypdf==5.4.0 # access pdf files
+python-docx==1.1.2 # access docx files
+httpx==0.28.1 # access http endpoints
+langgraph>=0.2,<2 # access langgraph endpoints
+pinecone>=5,<9 # access pinecone endpoints
+
+python-dotenv==1.0.1 # needed to load environment variables from .env file
+
+#  observability 
+glassflow-rius>=1.0,<2.0 # access glassflow observability endpoints
