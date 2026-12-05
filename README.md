@@ -280,7 +280,7 @@ Add the following repository **Variables** under `Settings → Secrets and varia
 
 | Name | Example |
 | --- | --- |
-| `AWS_REGION` | `us-east-1` |
+| `AWS_REGION` | `eu-north-1` |
 | `ECR_REPOSITORY_NAME` | `atlas-enterprise-ai` |
 
 Add this repository **Secret**:
