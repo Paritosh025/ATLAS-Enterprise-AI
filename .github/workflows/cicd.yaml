@@ -29,10 +29,10 @@ jobs:
 
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.11"
 
@@ -52,10 +52,10 @@ jobs:
 
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v5
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
@@ -104,7 +104,7 @@ jobs:
       # ----------------------------------------
 
       - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v5
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
@@ -159,25 +159,17 @@ jobs:
           AWS_REGION: ${{ secrets.AWS_REGION }}
           S3_BUCKET: ${{ secrets.S3_BUCKET }}
 
-          BEDROCK_EMBED_MODEL: ${{ secrets.BEDROCK_EMBED_MODEL }}
-          BEDROCK_CHAT_MODEL: ${{ secrets.BEDROCK_CHAT_MODEL }}
-          EMBED_DIM: ${{ secrets.EMBED_DIM }}
-
           PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
-          PINECONE_INDEX_NAME: ${{ secrets.PINECONE_INDEX_NAME }}
-          PINECONE_CLOUD: ${{ secrets.PINECONE_CLOUD }}
-          PINECONE_REGION: ${{ secrets.PINECONE_REGION }}
-          PINECONE_READY_TIMEOUT: ${{ secrets.PINECONE_READY_TIMEOUT }}
 
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
-          RIUS_API_KEY: ${{ secrets.RIUS_API_KEY }}
-          RIUS_SERVICE_NAME: ${{ secrets.RIUS_SERVICE_NAME }}
-          RIUS_DISABLED: ${{ secrets.RIUS_DISABLED }}
-          RIUS_CAPTURE_CONTENT: ${{ secrets.RIUS_CAPTURE_CONTENT }}
-
-          HITL_ENABLED: ${{ secrets.HITL_ENABLED }}
-          MEMORY_TURNS: ${{ secrets.MEMORY_TURNS }}
+          BEDROCK_EMBED_MODEL: amazon.titan-embed-text-v2:0
+          BEDROCK_CHAT_MODEL: amazon.nova-lite-v1:0
+          EMBED_DIM: "1024"
+          PINECONE_INDEX_NAME: atlas-enterprise-ai-index
+          PINECONE_CLOUD: aws
+          PINECONE_REGION: us-east-1
+          PINECONE_READY_TIMEOUT: "180"
 
         run: |
           set -euo pipefail
@@ -187,29 +179,21 @@ jobs:
             AWS_SECRET_ACCESS_KEY
             AWS_REGION
             S3_BUCKET
-            BEDROCK_EMBED_MODEL
-            BEDROCK_CHAT_MODEL
-            EMBED_DIM
             PINECONE_API_KEY
-            PINECONE_INDEX_NAME
-            PINECONE_CLOUD
-            PINECONE_REGION
-            PINECONE_READY_TIMEOUT
             DATABASE_URL
-            RIUS_API_KEY
-            RIUS_SERVICE_NAME
-            RIUS_DISABLED
-            RIUS_CAPTURE_CONTENT
-            HITL_ENABLED
-            MEMORY_TURNS
           )
 
+          MISSING=()
           for name in "${REQUIRED[@]}"; do
             if [ -z "${!name:-}" ]; then
-              echo "::error::Missing Environment Secret: $name"
-              exit 1
+              MISSING+=("$name")
             fi
           done
+
+          if [ "${#MISSING[@]}" -gt 0 ]; then
+            printf '::error::Missing required production environment secrets: %s\n' "${MISSING[*]}"
+            exit 1
+          fi
 
           echo "All required application secrets are available"
 
@@ -237,29 +221,29 @@ jobs:
           S3_BUCKET: ${{ secrets.S3_BUCKET }}
 
           # Bedrock
-          BEDROCK_EMBED_MODEL: ${{ secrets.BEDROCK_EMBED_MODEL }}
-          BEDROCK_CHAT_MODEL: ${{ secrets.BEDROCK_CHAT_MODEL }}
-          EMBED_DIM: ${{ secrets.EMBED_DIM }}
+          BEDROCK_EMBED_MODEL: amazon.titan-embed-text-v2:0
+          BEDROCK_CHAT_MODEL: amazon.nova-lite-v1:0
+          EMBED_DIM: "1024"
 
           # Pinecone
           PINECONE_API_KEY: ${{ secrets.PINECONE_API_KEY }}
-          PINECONE_INDEX_NAME: ${{ secrets.PINECONE_INDEX_NAME }}
-          PINECONE_CLOUD: ${{ secrets.PINECONE_CLOUD }}
-          PINECONE_REGION: ${{ secrets.PINECONE_REGION }}
-          PINECONE_READY_TIMEOUT: ${{ secrets.PINECONE_READY_TIMEOUT }}
+          PINECONE_INDEX_NAME: atlas-enterprise-ai-index
+          PINECONE_CLOUD: aws
+          PINECONE_REGION: us-east-1
+          PINECONE_READY_TIMEOUT: "180"
 
           # PostgreSQL
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
           # RIUS Observability
           RIUS_API_KEY: ${{ secrets.RIUS_API_KEY }}
-          RIUS_SERVICE_NAME: ${{ secrets.RIUS_SERVICE_NAME }}
-          RIUS_DISABLED: ${{ secrets.RIUS_DISABLED }}
-          RIUS_CAPTURE_CONTENT: ${{ secrets.RIUS_CAPTURE_CONTENT }}
+          RIUS_SERVICE_NAME: atlas-enterprise-ai
+          RIUS_DISABLED: "false"
+          RIUS_CAPTURE_CONTENT: "false"
 
           # Application
-          HITL_ENABLED: ${{ secrets.HITL_ENABLED }}
-          MEMORY_TURNS: ${{ secrets.MEMORY_TURNS }}
+          HITL_ENABLED: "true"
+          MEMORY_TURNS: "6"
 
         run: |
           set -euo pipefail

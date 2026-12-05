@@ -6,13 +6,13 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-embedding_model = os.getenv("BEDROCK_EMBEDDED_MODEL")
-chat_model = os.getenv("bedrock_chat_model")
+embedding_model = os.getenv("BEDROCK_EMBED_MODEL")
+chat_model = os.getenv("BEDROCK_CHAT_MODEL")
 missing_models = [
     name
     for name, value in (
-        ("BEDROCK_EMBEDDED_MODEL", embedding_model),
-        ("bedrock_chat_model", chat_model),
+        ("BEDROCK_EMBED_MODEL", embedding_model),
+        ("BEDROCK_CHAT_MODEL", chat_model),
     )
     if not value
 ]

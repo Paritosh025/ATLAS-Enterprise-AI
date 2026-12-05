@@ -271,31 +271,32 @@ This repository's intended deployment pattern uses **GitHub Actions + Amazon ECR
 1. **ECR:** Create a private repository named `atlas-enterprise-ai` (or choose your own name).
 2. **EC2:** Launch a Linux instance with Docker, AWS CLI, and a GitHub Actions self-hosted runner. Restrict network access and protect the runner.
 3. **EC2 IAM role:** Grant the permissions required to pull ECR images and invoke the application services (Bedrock and the specific S3 bucket). Avoid permanent access keys on the instance.
-4. **GitHub IAM role:** Configure GitHub Actions OIDC for temporary credentials, with permissions to push to the target ECR repository and a trust policy restricted to your repository/branch.
-5. **Runtime configuration:** Store the application environment securely on EC2 (for a basic demo, `/opt/atlas/.env` with restrictive permissions; prefer a managed secret store in production).
+4. **GitHub Actions credentials:** Configure the AWS credentials and application secrets used by `.github/workflows/cicd.yaml` in the repository's `production` environment. Prefer migrating AWS authentication to OIDC rather than storing long-lived access keys.
+5. **Runtime configuration:** The current workflow passes runtime settings to the Docker container. Required credentials and connection strings must be configured as GitHub environment secrets; non-secret model and service defaults are defined in the workflow.
 
 ### GitHub Actions configuration
 
-Add the following repository **Variables** under `Settings → Secrets and variables → Actions → Variables`:
+The workflow uses the GitHub Actions environment named `production`. Add these **Secrets** under `Settings → Environments → production → Environment secrets`:
 
 | Name | Example |
 | --- | --- |
+| `AWS_ACCESS_KEY_ID` | AWS access key with ECR deployment permissions |
+| `AWS_SECRET_ACCESS_KEY` | Matching AWS secret access key |
 | `AWS_REGION` | `eu-north-1` |
-| `ECR_REPOSITORY_NAME` | `atlas-enterprise-ai` |
+| `ECR_REPOSITORY_NAME` | `atlas-enterprise-ai` (repository name only) |
+| `S3_BUCKET` | Private document bucket name |
+| `PINECONE_API_KEY` | Pinecone API key |
+| `DATABASE_URL` | PostgreSQL connection URL |
 
-Add this repository **Secret**:
+`RIUS_API_KEY` is optional; without it, observability is disabled. Bedrock model IDs, embedding dimension, Pinecone index settings, and other non-secret application defaults are configured in the workflow and do not need to be GitHub Secrets.
 
-| Name | Purpose |
-| --- | --- |
-| `AWS_ROLE_ARN` | ARN of the AWS IAM role assumed by GitHub Actions using OIDC |
-
-**Important:** `ECR_REPOSITORY_NAME` is just the name, **not** the full ECR URI. The ECR login action provides the registry URL.
+**Important:** these values must be set in the `production` environment because the build and deployment jobs target that environment. The workflow currently uses AWS access-key secrets; use short-lived credentials or migrate to OIDC for production.
 
 The deployment workflow should:
 
 1. Trigger on a push to `main` (optionally ignore README-only changes).
 2. Run genuine linting and tests as they are added. A Python syntax check is not a substitute for tests.
-3. Authenticate to AWS using OIDC.
+3. Authenticate to AWS using the configured credentials.
 4. Build the Docker image and tag it with `${{ github.sha }}`.
 5. Push the image to ECR.
 6. Run the deployment job on the trusted EC2 runner (`runs-on: [self-hosted, linux, x64, atlas-ec2]`, if that label is registered).
