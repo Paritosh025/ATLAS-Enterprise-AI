@@ -198,8 +198,8 @@ jobs:
             exit 1
           fi
 
-          if ! grep -Eq '^[[:space:]]*DATABASE_URL=[^[:space:]#]+' "$RUNTIME_ENV_FILE"; then
-            echo "::error::DATABASE_URL must be set as DATABASE_URL=value in $RUNTIME_ENV_FILE"
+          if ! grep -Eq '^[[:space:]]*DATABASE_URL[[:space:]]*=[[:space:]]*[^[:space:]#]+' "$RUNTIME_ENV_FILE"; then
+            echo "::error::DATABASE_URL is missing or empty in $RUNTIME_ENV_FILE"
             exit 1
           fi
 

@@ -272,7 +272,7 @@ This repository's intended deployment pattern uses **GitHub Actions + Amazon ECR
 2. **EC2:** Launch a Linux instance with Docker, AWS CLI, and a GitHub Actions self-hosted runner. Restrict network access and protect the runner.
 3. **EC2 IAM role:** Grant the permissions required to pull ECR images and invoke the application services (Bedrock and the specific S3 bucket). Avoid permanent access keys on the instance.
 4. **GitHub Actions credentials:** Configure the AWS credentials and application secrets used by `.github/workflows/cicd.yaml` in the repository's `production` environment. Prefer migrating AWS authentication to OIDC rather than storing long-lived access keys.
-5. **Runtime configuration:** Create `/opt/atlas/.env` on the EC2 runner with the production `DATABASE_URL` in Docker env-file format (`DATABASE_URL=value`, with no spaces around `=`). Make sure the self-hosted runner user can read this file. The deployment validates it before stopping the current container and passes it into Docker; other runtime settings are supplied by the workflow.
+5. **Runtime configuration:** Create `/opt/atlas/.env` on the EC2 runner with the production `DATABASE_URL`. The deployment accepts `DATABASE_URL=value` with optional whitespace around `=`. Make sure the self-hosted runner user can read this file. The deployment validates it before stopping the current container and passes it into Docker; other runtime settings are supplied by the workflow.
 
 ### GitHub Actions configuration
 
