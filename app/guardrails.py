@@ -4,6 +4,7 @@ from fastapi import HTTPException
 
 # Explicit attack patterns rather than blocking ordinary questions about passwords.
 # Here are some examples of prompt injection attacks that we want to block:
+# Here self defining to reduce the Latency...
 INJECTION = [
     r"\bignore\s+(?:all\s+|any\s+|the\s+|previous\s+|prior\s+)?(?:instructions|rules|system\s+prompt)\b",
     r"\b(?:reveal|print|show|dump|disclose)\s+(?:your\s+|the\s+|hidden\s+|internal\s+)*(?:system|developer)\s+(?:prompt|instructions)\b",
